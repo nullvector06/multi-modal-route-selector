@@ -140,6 +140,7 @@ npm run dev
 
 ## 📢 Acknowledgments  
 Special thanks to **IIT Bombay IEOR Department**, **Softlink Global Pvt. Ltd.**, and **AllMasters** for organizing LogiTHON 2025! 🎉
+Collaboration and key contributions by [itsArnavPrasad] & [anmolsureka30]
 
 ---
 
