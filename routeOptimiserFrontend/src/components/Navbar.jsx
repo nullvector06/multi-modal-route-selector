@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import logo from "../assets/logo.png";
 
 const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
   return (
@@ -8,7 +9,7 @@ const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
         <div className="flex justify-between h-16">
           <div className="flex items-center">
             <Link to="/" className="flex items-center group">
-              <img src="/src/assets/logo.png" alt="Logo" className="h-8 w-8 mr-2" />
+              <img src={logo} alt="Logo" className="h-8 w-8 mr-2" />
               <span className="text-xl font-bold bg-gradient-to-r from-cyan-400 to-pink-500 bg-clip-text text-transparent
                 group-hover:from-pink-500 group-hover:to-cyan-400 transition-all duration-300">
                 Fusion Flow

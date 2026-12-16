@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import "../lib/leafletIcons";
+import { geocode } from "../lib/geocode";
 
-const googleApiKey =
-  typeof process !== "undefined" && process.env && process.env.REACT_APP_GOOGLE_API_KEY
-    ? process.env.REACT_APP_GOOGLE_API_KEY
-    : import.meta.env.VITE_GOOGLE_API_KEY;
+// Set VITE_API_BASE_URL at build time to point at the deployed backend.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5001").replace(/\/$/, "");
 
 const Home = () => {
   const [formData, setFormData] = useState({
@@ -36,64 +36,34 @@ const Home = () => {
   // ### Address Geocoding Functions
 
   const handleInitialSearch = async () => {
-    if (!initialAddress || !googleApiKey) {
-      console.error("Initial address or Google API key is missing.");
-      return;
-    }
+    if (!initialAddress) return;
     try {
-      const response = await fetch(
-        `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(
-          initialAddress
-        )}&key=${googleApiKey}`
-      );
-      const data = await response.json();
-      if (data.status === "OK" && data.results.length > 0) {
-        const location = data.results[0].geometry.location;
-        setFormData((prev) => ({
-          ...prev,
-          startLat: location.lat,
-          startLon: location.lng,
-        }));
-        const countryComponent = data.results[0].address_components.find((comp) =>
-          comp.types.includes("country")
-        );
-        setInitialCountry(countryComponent ? countryComponent.long_name : "");
+      const place = await geocode(initialAddress);
+      if (place) {
+        setFormData((prev) => ({ ...prev, startLat: place.lat, startLon: place.lon }));
+        setInitialCountry(place.country);
       } else {
         alert("Address not found for Initial Position.");
       }
     } catch (error) {
       console.error("Error fetching geocode data:", error);
+      alert("Address lookup failed. Please try again in a moment.");
     }
   };
 
   const handleFinalSearch = async () => {
-    if (!finalAddress || !googleApiKey) {
-      console.error("Final address or Google API key is missing.");
-      return;
-    }
+    if (!finalAddress) return;
     try {
-      const response = await fetch(
-        `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(
-          finalAddress
-        )}&key=${googleApiKey}`
-      );
-      const data = await response.json();
-      if (data.status === "OK" && data.results.length > 0) {
-        const location = data.results[0].geometry.location;
-        setFormData((prev) => ({
-          ...prev,
-          endLat: location.lat,
-          endLon: location.lng,
-        }));
-        const countryComponent = data.results[0].address_components.find((comp) =>
-          comp.types.includes("country")
-        );
-        setFinalCountry(countryComponent ? countryComponent.long_name : "");
+      const place = await geocode(finalAddress);
+      if (place) {
+        setFormData((prev) => ({ ...prev, endLat: place.lat, endLon: place.lon }));
+        setFinalCountry(place.country);
       } else {
         alert("Address not found for Final Position.");
       }
     } catch (error) {
       console.error("Error fetching geocode data:", error);
+      alert("Address lookup failed. Please try again in a moment.");
     }
   };
 
@@ -124,7 +94,7 @@ const Home = () => {
     };
 
     try {
-      const response = await fetch("http://localhost:5001/api/find-routes", {
+      const response = await fetch(`${API_BASE_URL}/api/find-routes`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(dataToSend),
@@ -143,7 +113,7 @@ const Home = () => {
       }
     } catch (error) {
       console.error("Error submitting form:", error);
-      alert(`Failed to fetch routes: ${error.message}. Ensure the backend is running on http://localhost:5001.`);
+      alert(`Failed to fetch routes: ${error.message}. The route server sleeps when idle and can take up to a minute to wake up, so please try again.`);
     }
   };
 
@@ -151,43 +121,16 @@ const Home = () => {
 
   useEffect(() => {
     if (routes.length > 0) {
-      const firstRoute = routes[0];
-      const intermediateStops = firstRoute.path.slice(1, -1).filter(
-        (point) => point !== firstRoute.path[firstRoute.path.length - 1]
-      );
-
-      const geocodePromises = intermediateStops.map((stop) =>
-        fetch(
-          `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(
-            stop
-          )}&key=${googleApiKey}`
-        )
-          .then((response) => response.json())
-          .then((data) => {
-            if (data.status === "OK" && data.results.length > 0) {
-              const location = data.results[0].geometry.location;
-              return { name: stop, lat: location.lat, lon: location.lng };
-            } else {
-              console.warn(`Geocode failed for ${stop}`);
-              return null;
-            }
-          })
-          .catch((error) => {
-            console.error(`Error geocoding ${stop}:`, error);
-            return null;
-          })
-      );
-
-      Promise.all(geocodePromises).then((intermediateCoords) => {
-        const filteredCoords = intermediateCoords.filter((coord) => coord !== null);
-        const stops = [
-          { name: initialAddress, lat: Number(formData.startLat), lon: Number(formData.startLon) },
-          ...filteredCoords,
-          { name: finalAddress, lat: Number(formData.endLat), lon: Number(formData.endLon) },
-        ];
-        setRouteStops(stops);
-        console.log("Route Stops:", stops); // Verify data in console
-      });
+      // The backend returns coordinates for every stop on the route, so no lookups are needed.
+      // "Custom_*" nodes are the start and end points, which are added from the form below.
+      const intermediateCoords = (routes[0].path_coords || [])
+        .filter((stop) => !stop.name.startsWith("Custom_"))
+        .map((stop) => ({ name: stop.name.replaceAll("_", " "), lat: stop.lat, lon: stop.lon }));
+      setRouteStops([
+        { name: initialAddress, lat: Number(formData.startLat), lon: Number(formData.startLon) },
+        ...intermediateCoords,
+        { name: finalAddress, lat: Number(formData.endLat), lon: Number(formData.endLon) },
+      ]);
     }
   }, [
     routes,
