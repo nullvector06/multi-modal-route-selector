@@ -31,6 +31,7 @@ const Home = () => {
   const [finalCountry, setFinalCountry] = useState("");
   const [routes, setRoutes] = useState([]);
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [routeStops, setRouteStops] = useState([]);
 
   // ### Address Geocoding Functions
@@ -78,6 +79,9 @@ const Home = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setHasSubmitted(true);
+    setIsLoading(true);
+    setRoutes([]);
+    setRouteStops([]);
 
     const dataToSend = {
       startLat: formData.startLat,
@@ -114,6 +118,8 @@ const Home = () => {
     } catch (error) {
       console.error("Error submitting form:", error);
       alert(`Failed to fetch routes: ${error.message}. The route server sleeps when idle and can take up to a minute to wake up, so please try again.`);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -347,6 +353,7 @@ const Home = () => {
               type="submit"
               className="w-full neon-button py-2 px-4 rounded-md"
               disabled={
+                isLoading ||
                 (formData.optimizationType === "customWeights" && !isSumValid) ||
                 !formData.startLat ||
                 !formData.startLon ||
@@ -356,7 +363,7 @@ const Home = () => {
                 !formData.volume
               }
             >
-              Find Optimal Routes
+              {isLoading ? "Finding routes…" : "Find Optimal Routes"}
             </button>
           </form>
         </div>
@@ -410,7 +417,12 @@ const Home = () => {
           </div>
 
           <div className="grid grid-cols-1 gap-4">
-            {routes.length > 0 ? (
+            {isLoading ? (
+              <p className="text-gray-400" role="status">
+                Finding routes… The demo server runs on a free plan, so this can take up to a minute,
+                especially for the first search after it has been idle.
+              </p>
+            ) : routes.length > 0 ? (
               routes.map((route) => (
                 <div key={route.rank} className="neon-card p-4 rounded-lg">
                   <div className="flex justify-between items-center pb-4 border-b border-gray-700">
