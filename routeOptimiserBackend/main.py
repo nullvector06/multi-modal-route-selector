@@ -6,6 +6,7 @@ from src.optimization.route_constructor import RouteConstructor
 from src.utils.validators import validate_inputs
 from src.utils.helpers import load_config
 import logging
+import os
 import pandas as pd
 from pathlib import Path
 
@@ -137,6 +138,12 @@ def find_routes():
                 "cost": round(metrics["cost"], 2),
                 "emissions": round(metrics["emissions"] / 1000, 2),
                 "path": path,
+                # Coordinates of every stop, so the map needs no extra geocoding calls.
+                "path_coords": [
+                    {"name": node, "lat": G.nodes[node].get("latitude"), "lon": G.nodes[node].get("longitude")}
+                    for node in path
+                    if node in G.nodes and G.nodes[node].get("latitude") is not None
+                ],
                 "modes": modes,
                 "cost_breakdown": {k: round(v, 2) for k, v in cost_breakdown.items()},
                 "time_breakdown": {k: round(v / 24, 2) for k, v in time_breakdown.items()}
@@ -150,5 +157,12 @@ def find_routes():
         logger.error(f"Error processing request: {str(e)}")
         return jsonify({"status": "error", "message": str(e)}), 500
 
+@app.route("/api/health")
+def health():
+    return jsonify({"status": "ok"}), 200
+
+
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5001)
+    # Local development server. In production run: gunicorn --bind 0.0.0.0:$PORT main:app
+    port = int(os.environ.get("PORT", 5001))
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1", host="0.0.0.0", port=port)

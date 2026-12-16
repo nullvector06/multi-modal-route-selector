@@ -1,0 +1,14 @@
+# One-click deploy of the backend API to Render's free tier:
+# https://render.com/deploy?repo=https://github.com/nullvector06/multi-modal-route-selector
+services:
+  - type: web
+    name: route-selector-api
+    runtime: python
+    plan: free
+    rootDir: routeOptimiserBackend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --timeout 120 main:app
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8

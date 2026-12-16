@@ -8,3 +8,8 @@ routeOptimiserFrontend/node_modules/
 routeOptimiserFrontend/.env
 routeOptimiserFrontend/dist/
 routeOptimiserFrontend/package-lock.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
