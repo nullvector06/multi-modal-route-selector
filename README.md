@@ -3,6 +3,9 @@
 ### 🏆 **Winner of LogiTHON 2025**  
 *A logistics optimization tool developed by Team Fusion Flow at IIT Bombay*
 
+**🌐 Live demo: [multi-modal-route-selector.pages.dev](https://multi-modal-route-selector.pages.dev)**  
+The API runs on Render's free tier and sleeps when idle, so the first search can take about a minute while it wakes up.
+
 ---
 
 ## 📌 Problem Statement  
@@ -89,7 +92,7 @@ To determine the **best** shipping route, we implemented a **multi-objective** A
 ## 🖥️ User Interface  
 💡 **Features**  
 ✔ **Ranked Routes** with detailed metrics  
-✔ **Google Maps API** for start & end coordinates  
+✔ **OpenStreetMap (Nominatim)** address lookup, no API key needed  
 ✔ **Weight & Volume Constraints**  
 ✔ **Eco-Friendly Routing Options**  
 ✔ **Optimized for Perishable Goods**  
@@ -117,24 +120,28 @@ To determine the **best** shipping route, we implemented a **multi-objective** A
 
 ### 🛠 **Backend Setup**  
 ```bash
-cd backend
+cd routeOptimiserBackend
 python3 -m venv venv
-source venv/bin/activate
-pip3 install -r requirements.txt
-python3 main.py
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python3 main.py                 # API on http://localhost:5001
 ```
 
 ### 🌍 **Frontend Setup**  
 ```bash
-cd frontend
-# Create .env file with Google API Key
-echo 'REACT_APP_GOOGLE_API_KEY="YOUR_GOOGLE_API_KEY"' > .env
-echo 'VITE_GOOGLE_API_KEY="YOUR_GOOGLE_API_KEY"' >> .env
+cd routeOptimiserFrontend
 npm install
-npm run dev
+npm run dev                     # calls the API at http://localhost:5001 by default
 ```
 
-🔗 **Go to:** `http://localhost:5173/` to run the project.
+🔗 **Go to:** `http://localhost:5173/` to run the project. No API keys are needed.
+
+### ☁️ **Deployment**  
+- **API:** [`render.yaml`](render.yaml) deploys the backend to Render's free tier: [one-click deploy](https://render.com/deploy?repo=https://github.com/nullvector06/multi-modal-route-selector).
+- **Frontend:** a static site (the live demo is on Cloudflare Pages). Build it with the API's address, then upload `dist/`:
+  ```bash
+  VITE_API_BASE_URL=https://your-api.onrender.com npm run build
+  ```
 
 ---
 
